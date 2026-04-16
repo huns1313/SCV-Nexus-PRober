@@ -1,0 +1,42 @@
+{
+  "entities": {
+    "Listing": {
+      "title": "Marketplace Listing",
+      "description": "A digital asset or service listed for sale.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "The name of the asset." },
+        "description": { "type": "string", "description": "A detailed description of the asset." },
+        "price": { "type": "number", "description": "Price in USD." },
+        "category": { "type": "string", "description": "e.g., Workflow, Script, Design." },
+        "sellerId": { "type": "string", "description": "UID of the seller." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "seoOptimization": { "type": "string", "description": "AI-generated meta description." },
+        "isDWeb": { "type": "boolean", "description": "Whether this is part of the D-WEB collection." }
+      },
+      "required": ["title", "price", "sellerId"]
+    },
+    "User": {
+      "title": "User Profile",
+      "description": "Private user information.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "stripeAccountId": { "type": "string", "description": "Connected Stripe account for receiving payments." }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/listings/{listingId}": {
+      "schema": "Listing",
+      "description": "Global marketplace listings."
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile data."
+    }
+  }
+}

@@ -1,0 +1,72 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: listings
+// Fields:
+//   - title: string (length 1-100)
+//   - description: string (length 0-2000)
+//   - price: number (positive)
+//   - category: string
+//   - sellerId: string (matches auth.uid)
+//   - createdAt: timestamp
+//   - seoOptimization: string
+//   - isDWeb: bool
+//
+// Collection: users
+// Fields:
+//   - displayName: string
+//   - email: string (PII)
+//   - role: string ('user', 'admin')
+//   - stripeAccountId: string
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "v.depatie@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidListing(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 100 &&
+             data.price is number && data.price > 0 &&
+             data.sellerId == request.auth.uid;
+    }
+
+    function isValidUser(data) {
+      return data.email is string && data.email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$") &&
+             (data.role == 'user' || isAdmin());
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId) && isValidUser(request.resource.data);
+    }
+
+    match /listings/{listingId} {
+      allow read: if true; // Public marketplace
+      allow create: if isAuthenticated() && isValidListing(request.resource.data);
+      allow update: if (isOwner(resource.data.sellerId) || isAdmin()) && isValidListing(request.resource.data);
+      allow delete: if isOwner(resource.data.sellerId) || isAdmin();
+    }
+  }
+}
